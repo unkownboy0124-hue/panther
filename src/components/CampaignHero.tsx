@@ -16,6 +16,7 @@ export function CampaignHero({ soundEnabled, onToggleSound }: CampaignHeroProps)
   const [audioUnlocked, setAudioUnlocked] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(9.8);
+  const [isTabHidden, setIsTabHidden] = useState(document.hidden);
 
   // If browser blocked unmuted autoplay on initial load, unmute immediately on any gesture
   useEffect(() => {
@@ -63,12 +64,20 @@ export function CampaignHero({ soundEnabled, onToggleSound }: CampaignHeroProps)
     return () => observer.disconnect();
   }, []);
 
+  // Pause the film audio when the tab loses focus (switching tabs/windows);
+  // resuming from the exact position happens automatically in the sync effect below.
+  useEffect(() => {
+    const handleVisibilityChange = () => setIsTabHidden(document.hidden);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, []);
+
   // Sync playback & voice/audio with visibility, soundEnabled, audioUnlocked, and manual pause
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
 
-    if (!isHeroVisible) {
+    if (!isHeroVisible || isTabHidden) {
       video.muted = true;
       if (!video.paused) {
         video.pause();
@@ -104,7 +113,7 @@ export function CampaignHero({ soundEnabled, onToggleSound }: CampaignHeroProps)
         }
       }
     );
-  }, [isHeroVisible, soundEnabled, audioUnlocked, userPaused]);
+  }, [isHeroVisible, soundEnabled, audioUnlocked, userPaused, isTabHidden]);
 
   const handleEnableAudioFromStart = () => {
     soundEngine.unlock();
